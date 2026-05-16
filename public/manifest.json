@@ -1,0 +1,21 @@
+{
+  "name": "Vivo Indian No.1 Brand",
+  "short_name": "Vivo Finance",
+  "description": "Premium Financial Platform",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#141414",
+  "icons": [
+    {
+      "src": "https://images.unsplash.com/photo-1598327105666-5b89351aff97?q=80&w=192&auto=format&fit=crop",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://images.unsplash.com/photo-1598327105666-5b89351aff97?q=80&w=512&auto=format&fit=crop",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

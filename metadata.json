@@ -1,0 +1,9 @@
+{
+  "name": "Vivo",
+  "description": "Premium Investment Platform with High Returns",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}

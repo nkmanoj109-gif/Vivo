@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "App user profile and financial state",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "phone": { "type": "string" },
+        "password": { "type": "string" },
+        "withdrawalPin": { "type": "string" },
+        "referralCode": { "type": "string" },
+        "referredBy": { "type": "string" },
+        "balance": { "type": "number" },
+        "giftBalance": { "type": "number" },
+        "spinCount": { "type": "number" },
+        "isAdmin": { "type": "boolean" },
+        "isBlocked": { "type": "boolean" },
+        "bankDetails": { "type": "object" },
+        "lastCheckIn": { "type": "string" },
+        "claimedPromoCodes": { "type": "array" },
+        "withdrawalPinResetCount": { "type": "number" }
+      },
+      "required": ["id", "phone", "password"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial transaction record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "type": { "type": "string" },
+        "amount": { "type": "number" },
+        "category": { "type": "string" },
+        "description": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" }
+      }
+    },
+    "DepositRequest": {
+      "title": "Deposit Request",
+      "description": "User request to deposit funds",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "utr": { "type": "string" },
+        "screenshotUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "SUCCESS", "REJECTED"] },
+        "date": { "type": "string", "format": "date-time" },
+        "rejectionReason": { "type": "string" }
+      }
+    },
+    "WithdrawalRequest": {
+      "title": "Withdrawal Request",
+      "description": "User request to withdraw funds",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "amount": { "type": "number" },
+        "receivedAmount": { "type": "number" },
+        "status": { "type": "string", "enum": ["PENDING", "PROCESSING", "SUCCESS", "FAILED", "REJECTED"] },
+        "date": { "type": "string", "format": "date-time" },
+        "bankDetails": { "type": "object" },
+        "payoutMethod": { "type": "string" },
+        "vipLevel": { "type": "number" },
+        "source": { "type": "string" },
+        "planSymbol": { "type": "string" },
+        "rejectionReason": { "type": "string" },
+        "utr": { "type": "string" }
+      }
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "User transaction history"
+    },
+    "/depositRequests/{requestId}": {
+      "schema": "DepositRequest",
+      "description": "All deposit requests"
+    },
+    "/withdrawalRequests/{requestId}": {
+      "schema": "WithdrawalRequest",
+      "description": "All withdrawal requests"
+    },
+    "/promoCodes/{codeId}": {
+      "schema": "object",
+      "description": "Promo codes"
+    },
+    "/redeemCodes/{codeId}": {
+      "schema": "object",
+      "description": "Gift redeem codes"
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": "object",
+      "description": "Customer support tickets"
+    }
+  }
+}
