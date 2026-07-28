@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
+import { VivoLogo } from './VivoLogo';
 
 export function SplashScreen({ onComplete }: { onComplete: () => void }) {
   React.useEffect(() => {
@@ -28,13 +29,8 @@ export function SplashScreen({ onComplete }: { onComplete: () => void }) {
       >
         <div className="w-40 h-40 mb-12 relative flex items-center justify-center">
           <div className="absolute inset-0 bg-vivo-blue/10 rounded-[48px] animate-ping opacity-20 duration-[3000ms]"></div>
-          <div className="w-full h-full bg-white border border-slate-100 rounded-[48px] flex items-center justify-center shadow-2xl p-8 transform -rotate-3 transition-transform hover:rotate-0">
-             <img 
-              src="https://upload.wikimedia.org/wikipedia/commons/thumb/3/39/Vivo_logo_2019.svg/1200px-Vivo_logo_2019.svg.png" 
-              alt="Vivo" 
-              className="w-full h-full object-contain"
-              referrerPolicy="no-referrer"
-            />
+          <div className="w-full h-full bg-[#1070F7] rounded-[48px] flex items-center justify-center shadow-[0_12px_40px_rgba(16,112,247,0.25)] p-8 transform -rotate-3 transition-transform hover:rotate-0">
+            <VivoLogo className="w-full h-full text-white" />
           </div>
         </div>
         <div className="text-center">

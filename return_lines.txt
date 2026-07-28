@@ -1,0 +1,37 @@
+135:      return acc + userInvestments.reduce((sum, inv) => sum + (inv.shares * inv.averagePrice), 0);
+139:      return acc + userInvestments.reduce((sum, inv) => sum + (inv.dailyIncome || 0), 0);
+196:    if (appPrefix) return `${appPrefix}pay?${baseUrl}`;
+197:    return `upi://pay?${baseUrl}`;
+201:    if (!successWithdrawalId || !successUTR) return;
+208:    if (ifsc.length !== 11) return;
+246:      return;
+251:      return;
+297:      return;
+302:      return;
+354:    if (!rejectionRequestId || !rejectionType) return;
+368:    if (!depositSearch) return requests;
+370:    return requests.filter(r => {
+372:      return (
+381:    if (!withdrawalSearch) return requests;
+383:    return requests.filter(r => {
+385:      return (
+396:    if (!ticketMessage.trim()) return;
+417:  return (
+617:                  return (
+726:                        return (
+802:                        return (
+891:                    return (
+1173:                        return (
+1252:                        return (
+1344:                        return (
+1524:                      return;
+1548:                  if (!searchLower) return true;
+1552:                  return phone.includes(searchLower) || id.includes(searchLower) || ref.includes(searchLower);
+1556:                  return (
+1564:                return filteredUsers
+1594:                                 return referrer ? `${referrer.phone} (${referrer.id})` : (u.referredBy || 'Organic/Direct');
+1783:                                if (directRefs.length === 0) return <p className="text-[10px] font-black uppercase text-gray-300">No direct referrals yet</p>;
+1784:                                return directRefs.map(dr => (
+1873:                                if (transferAmount <= 0) return alert('Enter valid amount');
+1927:                                if (adminAddAmount <= 0) return alert('Enter valid amount');
+1928:                                if (!adminAddReason.trim()) return alert('Reason is required');

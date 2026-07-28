@@ -71,6 +71,53 @@
         "rejectionReason": { "type": "string" },
         "utr": { "type": "string" }
       }
+    },
+    "Asset": {
+      "title": "Asset Plan",
+      "description": "Investment plan SKU",
+      "type": "object",
+      "properties": {
+        "symbol": { "type": "string" },
+        "name": { "type": "string" },
+        "price": { "type": "number" },
+        "change24h": { "type": "number" },
+        "type": { "type": "string", "enum": ["Low", "Medium", "High", "Growth", "Balanced", "Conservative", "Elite"] },
+        "dailyIncome": { "type": "number" },
+        "maxQuantity": { "type": "number" },
+        "validityDays": { "type": "number" },
+        "imageUrl": { "type": "string" }
+      },
+      "required": ["symbol", "name", "price"]
+    },
+    "Complaint": {
+      "title": "Complaint",
+      "description": "User raised complaint regarding deposits, withdrawals, bonuses, or app errors",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "userPhone": { "type": "string" },
+        "type": { "type": "string", "enum": ["WITHDRAWAL", "DEPOSIT", "BONUS", "APP"] },
+        "status": { "type": "string", "enum": ["PENDING", "RESOLVED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" },
+        "withdrawalOrderId": { "type": "string" },
+        "withdrawalAmount": { "type": "number" },
+        "withdrawalDateTime": { "type": "string" },
+        "withdrawalMessage": { "type": "string" },
+        "depositAmount": { "type": "number" },
+        "depositDateTime": { "type": "string" },
+        "depositStatus": { "type": "string" },
+        "depositVoucherUrl": { "type": "string" },
+        "depositUtr": { "type": "string" },
+        "bonusType": { "type": "string", "enum": ["first_deposit", "welcome", "referral", "promotion", "other"] },
+        "bonusOtherDetails": { "type": "string" },
+        "appErrorType": { "type": "string", "enum": ["registration", "login", "loading", "server"] },
+        "appScreenshotUrl": { "type": "string" },
+        "appMessage": { "type": "string" },
+        "adminRemarks": { "type": "string" }
+      },
+      "required": ["id", "userId", "userPhone", "type", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -90,6 +137,10 @@
       "schema": "WithdrawalRequest",
       "description": "All withdrawal requests"
     },
+    "/complaints/{complaintId}": {
+      "schema": "Complaint",
+      "description": "All customer complaints"
+    },
     "/promoCodes/{codeId}": {
       "schema": "object",
       "description": "Promo codes"
@@ -101,6 +152,10 @@
     "/supportTickets/{ticketId}": {
       "schema": "object",
       "description": "Customer support tickets"
+    },
+    "/marketAssets/{assetId}": {
+      "schema": "Asset",
+      "description": "Investment plans"
     }
   }
 }

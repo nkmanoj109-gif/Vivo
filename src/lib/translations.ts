@@ -3,6 +3,7 @@ export type Language = 'English' | 'Hindi' | 'Kannada' | 'Telugu' | 'Tamil';
 
 export const translations: Record<Language, any> = {
   English: {
+    faq: "FAQ",
     dashboard: "Dashboard",
     wallet: "My Wallet",
     investments: "Investments",
@@ -74,6 +75,7 @@ export const translations: Record<Language, any> = {
     totalIncome: "Total Income"
   },
   Hindi: {
+    faq: "अक्सर पूछे जाने वाले प्रश्न",
     dashboard: "डैशबोर्ड",
     wallet: "मेरा वॉलेट",
     investments: "निवेश",
@@ -144,6 +146,7 @@ export const translations: Record<Language, any> = {
     totalIncome: "कुल आय"
   },
   Kannada: {
+    faq: "ಪ್ರಶ್ನೋತ್ತರಗಳು (FAQ)",
     dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್",
     wallet: "ನನ್ನ ವಾಲೆಟ್",
     investments: "ಹೂಡಿಕೆಗಳು",
@@ -214,6 +217,7 @@ export const translations: Record<Language, any> = {
     totalIncome: "ಒಟ್ಟು ಆದಾಯ"
   },
   Telugu: {
+    faq: "ప్రశ్నోత్తరాలు (FAQ)",
     dashboard: "డ్యాష్‌బోర్డ్",
     wallet: "నా వాలెట్",
     investments: "పెట్టుబడులు",
@@ -284,6 +288,7 @@ export const translations: Record<Language, any> = {
     totalIncome: "మొత్తం ఆదాయం"
   },
   Tamil: {
+    faq: "கேள்வி-பதில் (FAQ)",
     dashboard: "டாஷ்போர்டு",
     wallet: "எனது வாலெட்",
     investments: "முதலீடுகள்",

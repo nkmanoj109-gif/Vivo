@@ -1,18 +1,10 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'motion/react';
 import { 
-  ChevronLeft, 
-  ArrowUpRight, 
-  ArrowDownLeft, 
-  Trophy,
+  ArrowLeft,
   History,
-  TrendingUp,
-  CreditCard,
-  Copy,
-  Sparkles
+  Copy
 } from 'lucide-react';
 import { useApp } from '../lib/store';
-import { WithdrawalStatus, DepositStatus } from '../types';
 
 interface TransactionRecordsProps {
   onBack: () => void;
@@ -20,187 +12,235 @@ interface TransactionRecordsProps {
 }
 
 export function TransactionRecords({ onBack, initialTab = 'all' }: TransactionRecordsProps) {
-  const { withdrawalRequests, depositRequests, currentUser, getVipInfo } = useApp();
+  const { withdrawalRequests, depositRequests, currentUser } = useApp();
   const [activeTab, setActiveTab] = useState<'all' | 'recharge' | 'withdraw'>(initialTab);
-  
-  const currentVip = getVipInfo();
 
-  const filteredWithdrawals = (withdrawalRequests || []).filter(r => r.userId === currentUser?.id);
-  const filteredDeposits = (depositRequests || []).filter(r => r.userId === currentUser?.id);
-  const filteredIncome = (currentUser?.transactions || []).filter(t => 
-    t.type === 'INCOME' || 
-    t.type === 'GIFT_TRANSFER' ||
-    t.category === 'Promo' || 
-    t.category === 'Weekly Bonus' || 
-    t.category === 'Monthly Bonus' || 
-    t.category === 'Income' ||
-    t.category === 'Bonus' ||
-    t.category === 'Adjustment'
-  );
+  const getSafeTime = (date: any): number => {
+    if (!date) return 0;
+    if (typeof date === 'object') {
+      if (typeof date.seconds === 'number') return date.seconds * 1000;
+      if (typeof date.toDate === 'function') {
+        try {
+          return date.toDate().getTime();
+        } catch (e) {}
+      }
+    }
+    const val = new Date(date).getTime();
+    return isNaN(val) ? 0 : val;
+  };
 
-  const allRecords = [
-    ...filteredWithdrawals.map(r => ({ ...r, type: 'WITHDRAWAL' })),
-    ...filteredDeposits.map(r => ({ ...r, type: 'DEPOSIT' })),
-    ...filteredIncome.map(t => ({ ...t, type: t.type === 'GIFT_TRANSFER' ? 'GIFT_TRANSFER' : 'INCOME_BONUS', status: 'SUCCESS' }))
-  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  const formatCustomDate = (dateVal: any) => {
+    const d = new Date(getSafeTime(dateVal));
+    if (isNaN(d.getTime())) return '';
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    const hours = String(d.getHours()).padStart(2, '0');
+    const minutes = String(d.getMinutes()).padStart(2, '0');
+    const seconds = String(d.getSeconds()).padStart(2, '0');
+    return `${day}-${month}-${year} ${hours}:${minutes}:${seconds}`;
+  };
 
-  const recordsToShow = activeTab === 'all' 
+  const getSerialNumber = (item: any) => {
+    if (item.id && (item.id.startsWith('W-') || item.type === 'WITHDRAWAL')) {
+      return item.id;
+    }
+    if (item.serialNumber) return item.serialNumber;
+    // Generate a stable long numeric serial number starting with 112 from item id and date block
+    const hash = item.id ? item.id.split('').reduce((acc: number, char: string) => acc + char.charCodeAt(0), 112) : 112;
+    const time = getSafeTime(item.date) || 1716911167790;
+    const baseNum = `${hash}${time}`.replace(/[^0-9]/g, '');
+    return '112' + baseNum.padEnd(15, '1').slice(0, 15);
+  };
+
+  // Only real withdrawals are shown now
+  const filteredWithdrawals: any[] = (withdrawalRequests || [])
+    .filter(r => r.userId === currentUser?.id)
+    .map(r => ({ ...r, type: 'WITHDRAWAL' }))
+    .sort((a: any, b: any) => getSafeTime(b.date) - getSafeTime(a.date));
+
+  const filteredDeposits: any[] = Array.from(
+    new Map(
+      (depositRequests || [])
+        .filter(r => r.userId === currentUser?.id)
+        .map(r => [r.id, r])
+    ).values()
+  ).sort((a: any, b: any) => getSafeTime(b.date) - getSafeTime(a.date));
+
+  const filteredIncome: any[] = (currentUser?.transactions || [])
+    .filter(t => 
+      t.type === 'INCOME' || 
+      t.type === 'GIFT_TRANSFER' ||
+      t.type === 'REDEEM_GIFT' ||
+      t.type === 'WHEEL_SPIN' ||
+      t.type === 'REFERRAL_COMMISSION' ||
+      t.type === 'ADMIN_ADJUSTMENT' ||
+      [
+        'Promo', 'Weekly Bonus', 'Monthly Bonus', 'Income', 'Bonus', 
+        'Adjustment', 'Referral', 'Game', 'System', 'System Credit', 
+        'Notification', 'Notification Income', 'Notification Claim'
+      ].includes(t.category) ||
+      (t.amount > 0 && t.type !== 'INVESTMENT' && t.type !== 'SPIN_PURCHASE' && t.type !== 'BUDGET_SPEND')
+    )
+    .sort((a, b) => getSafeTime(b.date) - getSafeTime(a.date));
+
+  const allRecords: any[] = [
+    ...filteredWithdrawals.map((r: any) => ({ ...r, type: 'WITHDRAWAL' })),
+    ...filteredDeposits.map((r: any) => ({ ...r, type: 'DEPOSIT' })),
+    ...filteredIncome.map((t: any) => ({ 
+      ...t, 
+      type: t.type === 'GIFT_TRANSFER' ? 'GIFT_TRANSFER' : 'INCOME_BONUS', 
+      status: 'SUCCESS' 
+    }))
+  ].sort((a: any, b: any) => getSafeTime(b.date) - getSafeTime(a.date));
+
+  const recordsToShow: any[] = activeTab === 'all' 
     ? allRecords 
     : activeTab === 'recharge'
-      ? filteredDeposits.map(r => ({ ...r, type: 'DEPOSIT' }))
-      : filteredWithdrawals.map(r => ({ ...r, type: 'WITHDRAWAL' }));
+      ? filteredDeposits.map((r: any) => ({ ...r, type: 'DEPOSIT' }))
+      : filteredWithdrawals.map((r: any) => ({ ...r, type: 'WITHDRAWAL' }));
 
   return (
-    <div className="flex flex-col h-full bg-[#FCFCFC]">
-      {/* Header */}
-      <div className="flex items-center gap-6 px-6 py-8">
+    <div className="fixed inset-0 z-[100] bg-[#F8F9FB] flex flex-col">
+      {/* Header matching screenshot design exactly */}
+      <div className="flex items-center gap-4 px-4 py-4.5 bg-white border-b border-gray-100">
         <button 
           onClick={onBack}
-          className="p-3 bg-white border border-slate-100 rounded-[20px] shadow-sm text-slate-900"
+          className="p-1.5 hover:bg-slate-50 active:scale-95 rounded-full transition-all text-gray-800"
+          title="Back"
         >
-          <ChevronLeft size={20} />
+          <ArrowLeft size={22} strokeWidth={2.5} />
         </button>
-        <h2 className="text-xl font-black text-slate-900 tracking-tight">Transaction Records</h2>
+        <h2 className="text-[17px] font-bold text-gray-900 tracking-tight leading-none">
+          {activeTab === 'withdraw' ? 'Withdraw Record' : activeTab === 'recharge' ? 'Recharge Record' : 'Transaction Records'}
+        </h2>
       </div>
 
-      {/* Tabs */}
-      <div className="px-6 mb-8">
-        <div className="bg-[#F4F4F4] p-1.5 rounded-[24px] flex items-center shadow-inner overflow-x-auto no-scrollbar">
-          <button 
-            onClick={() => setActiveTab('all')}
-            className={`flex-1 min-w-[70px] py-3 rounded-[20px] text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'all' ? 'bg-[#5B21B6] text-white shadow-lg' : 'text-slate-400'}`}
-          >
-            All
-          </button>
-          <button 
-            onClick={() => setActiveTab('recharge')}
-            className={`flex-1 min-w-[70px] py-3 rounded-[20px] text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'recharge' ? 'bg-[#5B21B6] text-white shadow-lg' : 'text-slate-400'}`}
-          >
-            Recharge
-          </button>
-          <button 
-            onClick={() => setActiveTab('withdraw')}
-            className={`flex-1 min-w-[70px] py-3 rounded-[20px] text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'withdraw' ? 'bg-[#5B21B6] text-white shadow-lg' : 'text-slate-400'}`}
-          >
-            Withdraw
-          </button>
+      {/* Tabs list (only shown if initialTab is 'all' to ensure specialized pages match screenshot exactly) */}
+      {initialTab === 'all' && (
+        <div className="px-6 mb-6 mt-4">
+          <div className="bg-[#F4F4F4] p-1.5 rounded-[24px] flex items-center shadow-inner overflow-x-auto no-scrollbar">
+            <button 
+              onClick={() => setActiveTab('all')}
+              className={`flex-1 min-w-[70px] py-3 rounded-[20px] text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'all' ? 'bg-[#5B21B6] text-white shadow-lg' : 'text-slate-400'}`}
+            >
+              All
+            </button>
+            <button 
+              onClick={() => setActiveTab('recharge')}
+              className={`flex-1 min-w-[70px] py-3 rounded-[20px] text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'recharge' ? 'bg-[#5B21B6] text-white shadow-lg' : 'text-slate-400'}`}
+            >
+              Recharge
+            </button>
+            <button 
+              onClick={() => setActiveTab('withdraw')}
+              className={`flex-1 min-w-[70px] py-3 rounded-[20px] text-[10px] font-black uppercase tracking-widest transition-all ${activeTab === 'withdraw' ? 'bg-[#5B21B6] text-white shadow-lg' : 'text-slate-400'}`}
+            >
+              Withdraw
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
-      {/* Records List */}
-      <div className="flex-1 overflow-y-auto px-6 space-y-4 pb-24">
+      {/* Records List container */}
+      <div className="flex-1 overflow-y-auto px-4.5 py-5.5 space-y-4 pb-24">
         {recordsToShow.length === 0 ? (
           <div className="text-center py-20 px-10">
-            <div className="w-16 h-16 bg-slate-50 rounded-full flex items-center justify-center mx-auto text-slate-200 mb-4">
+            <div className="w-16 h-16 bg-white rounded-full flex items-center justify-center mx-auto text-slate-200 mb-4 shadow-sm border border-slate-100">
               <History size={32} />
             </div>
-            <p className="text-[10px] font-black uppercase tracking-[0.4em] text-slate-300 italic">No records found</p>
+            <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-slate-400">No records found</p>
           </div>
         ) : (
-          recordsToShow.map((item: any) => (
-            <div key={item.id} className="bg-white rounded-[32px] p-6 shadow-sm border border-slate-50 relative overflow-hidden group">
-              <div className="flex items-start gap-4 mb-6">
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
-                  item.type === 'WITHDRAWAL' ? 'bg-rose-500 text-white' : 
-                  item.type === 'DEPOSIT' ? 'bg-emerald-500 text-white' : 
-                  item.type === 'GIFT_TRANSFER' ? 'bg-amber-500 text-white' :
-                  'bg-[#5B21B6] text-white'
-                }`}>
-                  {item.type === 'WITHDRAWAL' ? <ArrowUpRight size={20} /> : 
-                   item.type === 'DEPOSIT' ? <ArrowDownLeft size={20} /> : 
-                   item.type === 'GIFT_TRANSFER' ? <Sparkles size={20} /> :
-                   <TrendingUp size={20} />}
-                </div>
-                <div className="flex-1">
-                  <h3 className="text-lg font-black text-[#5B21B6] tracking-tight flex items-center gap-2">
-                    {item.type === 'WITHDRAWAL' ? 'Withdrawal' : 
-                     item.type === 'DEPOSIT' ? 'Recharge' : 
-                     item.type === 'GIFT_TRANSFER' ? 'Gift Transfer' :
-                     (item.category === 'Adjustment' ? 'System Credit' : (item.category || 'Income'))}
-                    {item.type === 'WITHDRAWAL' && (
-                      <span className="bg-emerald-50 text-emerald-600 text-[10px] px-2 py-0.5 rounded-md border border-emerald-100">VIP-{currentVip.level}</span>
-                    )}
-                  </h3>
-                  {item.description && (
-                    <p className="text-[10px] text-slate-400 font-bold uppercase mt-1">{item.description}</p>
-                  )}
-                </div>
-              </div>
+          recordsToShow.map((item: any, idx: number) => {
+            const isWithdrawal = item.type === 'WITHDRAWAL';
+            const isDeposit = item.type === 'DEPOSIT';
+            const isIncome = !isWithdrawal && !isDeposit;
 
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-300 mb-2">AMOUNT</p>
-                  <p className={`text-2xl font-serif font-black italic shadow-sm ${item.type === 'WITHDRAWAL' ? 'text-rose-500' : 'text-emerald-600'}`}>
-                    {item.type === 'WITHDRAWAL' ? '-' : '+'}₹{item.amount.toLocaleString()}.00
-                  </p>
-                </div>
-                <div className="text-right">
-                  <p className="text-[10px] font-black uppercase tracking-widest text-slate-300 mb-2">DATE</p>
-                  <p className="text-[10px] font-black text-slate-900 uppercase tracking-tight">
-                    {new Date(item.date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' })} {new Date(item.date).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true })}
-                  </p>
-                </div>
-              </div>
+            // Calculate actual received USDT
+            const actualReceivedUsdt = (isWithdrawal && item.payoutMethod === 'USDT' && item.usdtAmount && item.amount && item.receivedAmount)
+              ? (item.usdtAmount * (item.receivedAmount / item.amount))
+              : (isWithdrawal && item.payoutMethod === 'USDT' ? item.usdtAmount : undefined);
 
-              {item.type !== 'INCOME_BONUS' && item.type !== 'GIFT_TRANSFER' ? (
-                <div className="mt-8 pt-6 border-t border-slate-50 flex items-center justify-between">
-                  <div className="flex flex-col gap-1">
-                    <div className="flex flex-col gap-2">
-                      <div className="flex items-center gap-2">
-                         <p className="text-[10px] font-mono text-slate-300 tracking-widest font-black uppercase">Order: {(item.type === 'WITHDRAWAL' ? 'W' : 'D')}{item.id.replace(/\D/g, '').slice(0, 10)}</p>
-                         <button 
-                           onClick={() => {
-                             navigator.clipboard.writeText(`${(item.type === 'WITHDRAWAL' ? 'W' : 'D')}${item.id.replace(/\D/g, '').slice(0, 10)}`);
-                             alert('Order ID copied!');
-                           }}
-                           className="p-1.5 bg-slate-50 rounded-lg text-slate-400 hover:text-slate-900 transition-colors"
-                         >
-                           <Copy size={12} />
-                         </button>
-                      </div>
-                      {item.type === 'WITHDRAWAL' && (
-                        <p className="text-[9px] font-black uppercase tracking-widest text-[#5B21B6]">Actual Received: ₹{(item.receivedAmount || item.amount)?.toLocaleString() || 0}.00</p>
-                      )}
-                    </div>
+            const formattedReceivedUsdt = typeof actualReceivedUsdt === 'number' && !isNaN(actualReceivedUsdt)
+              ? actualReceivedUsdt.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+              : (item.usdtAmount ? item.usdtAmount.toFixed(2) : '');
+
+            // Determine status text and background color
+            let statusText = 'Success';
+            let statusBg = 'bg-[#10C872]'; // Beautiful vibrant green
+
+            const rawStatus = (item.status || '').toUpperCase();
+            if (rawStatus === 'SUCCESS' || rawStatus === 'APPROVED' || rawStatus === 'VALIDATED') {
+              statusText = 'Success';
+              statusBg = 'bg-[#10C872]';
+            } else if (rawStatus === 'BANK_PROCESSING' || rawStatus === 'PROCESSING') {
+              statusText = 'Processing';
+              statusBg = 'bg-blue-600';
+            } else if (rawStatus === 'REJECTED' || rawStatus === 'DECLINED') {
+              statusText = 'Rejected';
+              statusBg = 'bg-red-600';
+            } else if (rawStatus === 'FAILED') {
+              statusText = 'Failed';
+              statusBg = 'bg-rose-500';
+            } else if (rawStatus === 'PENDING') {
+              statusText = 'Pending';
+              statusBg = 'bg-amber-500';
+            } else if (isIncome) {
+              statusText = 'Success';
+              statusBg = 'bg-[#10C872]';
+            } else {
+              statusText = item.status ? (item.status.charAt(0).toUpperCase() + item.status.slice(1).toLowerCase()) : 'Pending';
+              statusBg = 'bg-amber-500';
+            }
+
+            // Get printable serial number
+            const serialNum = getSerialNumber(item);
+            const amountVal = isWithdrawal ? (item.receivedAmount ?? item.amount) : item.amount;
+
+            return (
+              <div 
+                key={`${item.type}-${item.id || idx}`} 
+                className="bg-white rounded-[20px] p-5 shadow-[0_2px_12px_rgba(0,0,0,0.015)] border border-slate-100/70 flex items-center justify-between"
+              >
+                {/* Left Side: Order details */}
+                <div className="space-y-1.5 text-left">
+                  <div className="text-[14.5px] font-bold text-gray-900 tracking-tight">
+                    SN {serialNum}
                   </div>
-                  <span className={`px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] shadow-sm ${
-                    (item.status === 'SUCCESS' || item.status === DepositStatus.SUCCESS || item.status === WithdrawalStatus.SUCCESS)
-                      ? 'bg-emerald-500 text-white' 
-                      : (item.status === WithdrawalStatus.BANK_PROCESSING)
-                        ? 'bg-indigo-600 text-white'
-                        : (item.status === 'REJECTED' || item.status === 'FAILED' || item.status === WithdrawalStatus.REJECTED || item.status === WithdrawalStatus.FAILED) 
-                          ? 'bg-rose-500 text-white' 
-                          : 'bg-[#F4F4F4] text-slate-400'
-                  }`}>
-                    {item.status === WithdrawalStatus.BANK_PROCESSING ? 'Bank Processing' : item.status}
+                  
+                  {isWithdrawal && item.payoutMethod === 'USDT' && item.usdtAmount ? (
+                    <div className="space-y-1">
+                      <div className="text-[13px] text-slate-400">
+                        Amount: <span className="text-[#1070F7] font-bold text-[15px] ml-1.5">{formattedReceivedUsdt} USDT</span>
+                      </div>
+                      <div className="text-[10px] text-slate-400">
+                        Applied USDT: {item.usdtAmount.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="text-[13.5px] text-slate-400 font-medium">
+                      Amount: <span className="text-[#1070F7] font-bold text-[16px] ml-1.5">
+                        {/* No currency symbol for withdrawals, strictly matching screenshot */}
+                        {isWithdrawal ? amountVal.toLocaleString() : `₹${amountVal.toLocaleString()}`}
+                      </span>
+                    </div>
+                  )}
+
+                  <div className="text-[11px] text-slate-400 font-normal mt-1 tracking-tight">
+                    {formatCustomDate(item.date)}
+                  </div>
+                </div>
+
+                {/* Right Side: Centered Status Pill Badge */}
+                <div>
+                  <span className={`inline-block px-4 py-1.5 rounded-full text-[12px] font-medium text-white shadow-sm tracking-wide ${statusBg}`}>
+                    {statusText}
                   </span>
                 </div>
-              ) : (
-                <div className="mt-8 pt-6 border-t border-slate-50 flex items-center justify-between">
-                  <span className="text-[10px] font-black text-slate-300 uppercase tracking-[0.2em]">Transaction ID: {item.id.slice(0, 8)}</span>
-                  <span className="px-6 py-2 rounded-xl text-[10px] font-black uppercase tracking-[0.2em] shadow-sm bg-emerald-500 text-white">
-                    COMPLETED
-                  </span>
-                </div>
-              )}
-
-              {item.type === 'WITHDRAWAL' && (
-                <div className="mt-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-relaxed italic">
-                    {item.status === WithdrawalStatus.PENDING && "Waiting for admin review."}
-                    {item.status === WithdrawalStatus.PROCESSING && "Your request is currently being processed."}
-                    {item.status === WithdrawalStatus.BANK_PROCESSING && "Note: Withdraw has been approved, the bank is processing."}
-                    {item.status === WithdrawalStatus.SUCCESS && "Your withdrawal request successfully approved please check your bank balance."}
-                    {item.status === WithdrawalStatus.FAILED && "Maybe your bank information is incorrect please check submit again."}
-                    {item.status === WithdrawalStatus.REJECTED && item.rejectionReason && `Reason: ${item.rejectionReason}`}
-                    {item.status === WithdrawalStatus.REJECTED && !item.rejectionReason && "Request rejected. Amount not returned."}
-                  </p>
-                </div>
-              )}
-
-              <div className="absolute bottom-0 right-0 w-32 h-1.5 bg-rose-500/20 translate-x-8 -translate-y-4 rotate-45"></div>
-            </div>
-          ))
+              </div>
+            );
+          })
         )}
       </div>
     </div>

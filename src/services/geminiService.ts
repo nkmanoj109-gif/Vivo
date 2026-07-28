@@ -23,7 +23,17 @@ export async function getSupportResponse(message: string, history: any[], state:
     });
     
     if (!response.ok) {
-      return { text: "I'm having trouble connecting to the support server. Please try again later.", transferToHuman: true };
+      let errDetails = "Unknown error";
+      try {
+        const errJson = await response.json();
+        errDetails = errJson.details || errJson.error || JSON.stringify(errJson);
+      } catch (e) {
+        // failed to parse json
+      }
+      return { 
+        text: `I'm having trouble connecting to the support server. Error details: ${errDetails}. Please try again later.`, 
+        transferToHuman: true 
+      };
     }
     
     const data = await response.json();

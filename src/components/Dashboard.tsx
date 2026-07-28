@@ -14,7 +14,16 @@ import {
   Headset,
   Plus,
   Share2,
-  MessageCircle
+  MessageCircle,
+  Building,
+  AlertCircle,
+  ChevronLeft,
+  ChevronRight,
+  ShieldAlert,
+  ShieldCheck,
+  AlertTriangle,
+  X,
+  Keyboard
 } from 'lucide-react';
 import { useApp } from '../lib/store';
 import { TransactionType, DepositStatus, WithdrawalStatus } from '../types';
@@ -38,7 +47,8 @@ export function DashboardView() {
     claimMonthlyBonus,
     claimPromoCode,
     language,
-    getVipInfo
+    getVipInfo,
+    appSettings
   } = useApp();
   const t = useTranslation(language);
   const vip = getVipInfo();
@@ -51,6 +61,7 @@ export function DashboardView() {
   const [weeklyStatus, setWeeklyStatus] = React.useState<{ message?: string; error?: string }>({});
   const [monthlyLoading, setMonthlyLoading] = React.useState(false);
   const [monthlyStatus, setMonthlyStatus] = React.useState<{ message?: string; error?: string }>({});
+  const [dismissToast, setDismissToast] = React.useState(false);
   const navigate = useNavigate();
 
   const handleCheckIn = async () => {
@@ -128,34 +139,100 @@ export function DashboardView() {
 
   // Three Balance stats
   const [showGiftDetails, setShowGiftDetails] = React.useState(false);
+  const [currentSlide, setCurrentSlide] = React.useState(0);
+  const [lightboxImage, setLightboxImage] = React.useState<string | null>(null);
+
+  const PROMO_SLIDES = React.useMemo(() => [
+    { id: 'welcome', image: '/welcome_bonus.png', alt: 'Welcome Bonus is Back!' },
+    { id: 'hdfc', image: '/hdfc_bank.png', alt: 'HDFC Bank Escrow Protection' },
+    { id: 'launch', image: '/vivo_launch.png', alt: 'V-Appstore Google Play Releases' },
+    { id: 'bonus', image: '/investment_bonus.png', alt: 'Vivo Platform Investment Bonus' },
+    { id: 'vip', image: '/upgrade_experience.png', alt: 'Upgrade VIP Level Progression' },
+    { id: 'spin', image: '/lucky_spin.png', alt: 'Lucky Spin Event' },
+    { id: 'growth', image: '/investment_opportunities.png', alt: 'Vivo Platform Income Opportunities' },
+    { id: 'cyber', image: '/cyber_crime.png', alt: 'Cyber Security Crime Alert Advisory' }
+  ], []);
+
+  React.useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % PROMO_SLIDES.length);
+    }, 6000);
+    return () => clearInterval(timer);
+  }, [PROMO_SLIDES.length]);
 
   return (
     <motion.div 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
-      className="pb-24 -mx-6 -mt-12"
+      className="min-h-screen bg-[#F6FBFF] pb-24 -mx-6 -mt-12"
     >
-      {/* 1. Header Banner with Logo Overlay */}
-      <div className="relative h-64 overflow-hidden">
-        <img 
-          src="https://images.unsplash.com/photo-1590080875515-8a3a8dc2fe0a?auto=format&fit=crop&q=80&w=1000" 
-          alt="Banner" 
-          className="w-full h-full object-cover"
-        />
-        <div className="absolute inset-0 bg-black/10"></div>
-        {/* VIP Level Badge */}
-        <div className="absolute top-6 right-6 z-20">
-           <div className="bg-white/10 backdrop-blur-md rounded-2xl px-4 py-2 border border-white/20 flex items-center gap-2">
-             <Trophy size={14} className="text-vivo-yellow" />
-             <span className="text-[10px] font-black text-white uppercase tracking-widest italic">VIP Level: {vip.level}</span>
+      {/* 1. Header Banners Slider (Replaces static image with 8 multi-modal premium sliders) */}
+      <div className="relative h-[280px] xs:h-[320px] sm:h-[380px] md:h-[440px] lg:h-[480px] overflow-hidden bg-slate-950 shadow-inner flex flex-col justify-between p-0">
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentSlide}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="absolute inset-0 cursor-pointer pointer-events-auto"
+            onClick={() => setLightboxImage(PROMO_SLIDES[currentSlide].image)}
+          >
+            <img 
+              src={PROMO_SLIDES[currentSlide].image} 
+              alt={PROMO_SLIDES[currentSlide].alt} 
+              className="w-full h-full object-contain select-none"
+              referrerPolicy="no-referrer"
+            />
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Navigation Overlays */}
+        <div className="absolute bottom-4 left-0 right-0 z-20 flex justify-between items-center px-6 pointer-events-none">
+          <div className="flex gap-1.5 pointer-events-auto">
+            {PROMO_SLIDES.map((_, idx) => (
+              <button
+                key={idx}
+                type="button"
+                onClick={() => setCurrentSlide(idx)}
+                className={`h-1.5 rounded-full transition-all duration-300 ${
+                  currentSlide === idx ? 'w-4 bg-white' : 'w-1.5 bg-white/40 hover:bg-white/60'
+                }`}
+              />
+            ))}
+          </div>
+          <div className="flex gap-2 pointer-events-auto">
+            <button
+              type="button"
+              onClick={() => setCurrentSlide((prev) => (prev - 1 + PROMO_SLIDES.length) % PROMO_SLIDES.length)}
+              className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-md hover:bg-black/60 flex items-center justify-center text-white active:scale-90 transition-all border border-white/10"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setCurrentSlide((prev) => (prev + 1) % PROMO_SLIDES.length)}
+              className="w-8 h-8 rounded-full bg-black/40 backdrop-blur-md hover:bg-black/60 flex items-center justify-center text-white active:scale-90 transition-all border border-white/10"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+
+        {/* VIP Level Badge Overlay at Top Right of Banner */}
+        <div className="absolute top-4 right-4 sm:top-6 sm:right-6 z-20 pointer-events-auto">
+           <div className="bg-black/40 backdrop-blur-md rounded-2xl px-4 py-2 border border-white/15 flex items-center gap-2 shadow-lg">
+             <Trophy size={14} className="text-yellow-400 animate-pulse" />
+             <span className="text-[10px] font-black text-white uppercase tracking-widest italic leading-none">VIP Level: {vip.level}</span>
            </div>
         </div>
-        {/* Logo overlay */}
-        <div className="absolute -bottom-8 left-6 w-24 h-24 bg-white rounded-full p-4 shadow-xl z-20 flex items-center justify-center border-2 border-gray-50 overflow-hidden">
-          <div className="w-full h-full rounded-xl flex flex-col items-center justify-center border-2 border-vivo-red overflow-hidden relative">
+
+        {/* Logo overlay positioned cleanly */}
+        <div className="absolute -bottom-6 left-6 w-16 h-16 sm:w-24 sm:h-24 bg-white rounded-full p-2 sm:p-4 shadow-xl z-20 flex items-center justify-center border border-gray-100 overflow-hidden pointer-events-auto">
+          <div className="w-full h-full rounded-lg sm:rounded-xl flex flex-col items-center justify-center border border-vivo-red overflow-hidden relative">
              <div className="absolute top-0 left-0 w-full h-full bg-vivo-red"></div>
-             <span className="relative z-10 text-white font-black text-xl italic tracking-tighter uppercase">vivo</span>
+             <span className="relative z-10 text-white font-black text-base sm:text-xl italic tracking-tighter uppercase">vivo</span>
           </div>
         </div>
       </div>
@@ -165,7 +242,20 @@ export function DashboardView() {
         <div className="bg-white rounded-[32px] p-8 shadow-xl shadow-gray-200/50 border border-gray-100">
           {/* Phone & Masked ID */}
           <div className="text-center mb-6">
-            <p className="text-xl font-bold text-gray-900">+91 {currentUser?.phone.slice(0, 3)}****{currentUser?.phone.slice(-5)}</p>
+            <p className="text-xl font-bold text-gray-900">
+              {(() => {
+                const phone = currentUser?.phone || '';
+                const clean = phone.replace(/[^\d]/g, '');
+                if (clean.length > 10) {
+                  const main = clean.slice(-10);
+                  return `+91 ${main.slice(0, 3)}****${main.slice(-4)}`;
+                } else if (clean.length === 10) {
+                  return `+91 ${clean.slice(0, 3)}****${clean.slice(-4)}`;
+                } else {
+                  return phone;
+                }
+              })()}
+            </p>
           </div>
 
           {/* VIP Progress Bar */}
@@ -175,7 +265,7 @@ export function DashboardView() {
                 <Trophy size={14} className="text-emerald-500" />
                 <span className="text-[11px] font-black text-emerald-500 italic uppercase tracking-wider">Real VIP Level: {vip.level}</span>
               </div>
-              <p className="text-[10px] font-bold text-gray-400">₹{totalInvested} / ₹{vip.nextLevelThreshold}</p>
+              <p className="text-[10px] font-bold text-gray-400">Subordinates: {vip.subordinatesCount || 0} / {vip.nextLevelThreshold}</p>
               <div className="flex items-center gap-2 bg-gray-50 px-4 py-1.5 rounded-full border border-gray-100">
                 <Trophy size={12} className="text-gray-300" />
                 <span className="text-[10px] font-black text-gray-300 italic">VIP {vip.level + 1}</span>
@@ -184,7 +274,7 @@ export function DashboardView() {
             <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
               <motion.div 
                 initial={{ width: 0 }}
-                animate={{ width: `${Math.min(100, (totalInvested / (vip.nextLevelThreshold || 1)) * 100)}%` }}
+                animate={{ width: `${Math.min(100, ((vip.subordinatesCount || 0) / (vip.nextLevelThreshold || 1)) * 100)}%` }}
                 className="h-full bg-emerald-400 rounded-full"
               />
             </div>
@@ -192,9 +282,17 @@ export function DashboardView() {
 
           {/* Three Balance stats */}
           <div className="grid grid-cols-3 gap-2">
-            <div className="bg-gray-50 rounded-2xl p-4 text-center border border-gray-100/50">
-              <p className="text-sm font-bold text-gray-900">{balance.toLocaleString('en-IN')}</p>
-              <p className="text-[10px] font-medium text-gray-400 uppercase tracking-tighter">Balance</p>
+            <div className={`rounded-2xl p-4 text-center border transition-all duration-300 ${
+              balance < 280 
+                ? "bg-rose-50 border-rose-200 shadow-sm shadow-rose-100/50" 
+                : "bg-gray-50 border-gray-100/50"
+            }`}>
+              <p className={`text-sm font-bold ${balance < 280 ? "text-rose-600 font-extrabold" : "text-gray-900"}`}>
+                ₹{balance.toLocaleString('en-IN')}
+              </p>
+              <p className={`text-[10px] font-medium uppercase tracking-tighter ${balance < 280 ? "text-rose-500 font-bold animate-pulse" : "text-gray-400"}`}>
+                {balance < 280 ? "Low Bal." : "Balance"}
+              </p>
             </div>
             <div 
               className="bg-amber-50 rounded-2xl p-4 text-center border border-amber-100 hover:bg-amber-100 transition-colors cursor-pointer relative group"
@@ -220,6 +318,49 @@ export function DashboardView() {
               <p className="text-sm font-bold text-gray-900 italic">₹{totalEarnings.toLocaleString('en-IN')}</p>
               <p className="text-[10px] font-medium text-gray-400 uppercase tracking-tighter">Total Earn</p>
             </div>
+          </div>
+
+          {/* Low Balance Subtle Alert */}
+          {balance < 280 && (
+            <div className="mt-6 p-4 rounded-2xl bg-rose-50/80 border border-rose-100 flex items-start gap-3">
+              <div className="p-2 bg-rose-100 text-rose-600 rounded-xl mt-0.5">
+                <AlertCircle size={16} />
+              </div>
+              <div className="flex-1 space-y-1">
+                <p className="text-xs font-black text-rose-900 uppercase tracking-wider">Low Account Balance</p>
+                <p className="text-[10px] text-rose-600 font-semibold leading-relaxed">
+                  Your balance is below ₹280. Recharge to unlock withdrawals and daily high-yield rewards!
+                </p>
+                <button 
+                  onClick={() => navigate('/deposit')}
+                  className="mt-1 text-[10px] font-black uppercase text-rose-700 hover:text-rose-800 flex items-center gap-1 active:scale-95 transition-all font-bold"
+                >
+                  <span>Recharge Now</span>
+                  <ArrowUpRight size={12} />
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Captcha Typing Job Banner */}
+      <div className="px-6 mt-8">
+        <div 
+          onClick={() => navigate('/captcha')}
+          className="cursor-pointer bg-gradient-to-r from-teal-500 to-emerald-600 rounded-[32px] p-6 text-white shadow-xl shadow-teal-500/10 flex items-center justify-between hover:scale-[1.01] active:scale-95 transition-all overflow-hidden relative group"
+        >
+          {/* Decorative background circle */}
+          <div className="absolute -right-10 -bottom-10 w-40 h-40 bg-white/10 rounded-full blur-2xl group-hover:bg-white/20 transition-all duration-500" />
+          
+          <div className="space-y-2 relative z-10">
+            <span className="text-[9px] font-black uppercase tracking-[0.2em] bg-white/20 px-3 py-1 rounded-full border border-white/10">Part-Time Job</span>
+            <h3 className="text-2xl font-serif italic font-black">Captcha Typing Job</h3>
+            <p className="text-xs text-white/80 font-medium">Earn ₹2.5 Per Captcha typing • Unlimited Jobs</p>
+          </div>
+          
+          <div className="w-14 h-14 bg-white text-emerald-600 rounded-[20px] flex items-center justify-center shadow-lg group-hover:rotate-12 transition-transform duration-500">
+            <Keyboard size={28} />
           </div>
         </div>
       </div>
@@ -256,22 +397,23 @@ export function DashboardView() {
       </div>
 
       {/* 3. Quick Action Tiles */}
-      <div className="px-6 mt-8 grid grid-cols-4 gap-4">
+      <div className="px-4 xs:px-6 mt-8 grid grid-cols-5 gap-2 xs:gap-4">
         {[
-          { icon: <Plus size={24} />, label: 'Recharge', color: 'bg-rose-100 text-rose-500', onClick: () => navigate('/wallet') },
-          { icon: <ArrowUpRight size={24} />, label: 'Withdraw', color: 'bg-rose-100 text-rose-500', onClick: () => navigate('/wallet?tab=withdraw') },
-          { icon: <Share2 size={24} />, label: 'Share', color: 'bg-rose-100 text-rose-500', onClick: () => navigate('/referrals') },
-          { icon: <MessageCircle size={24} />, label: 'Join now', color: 'bg-rose-100 text-rose-500', onClick: () => window.open('https://t.me/Vivo_no1', '_blank') },
+          { icon: <Plus size={20} />, label: 'Recharge', onClick: () => navigate('/deposit') },
+          { icon: <ArrowUpRight size={20} />, label: 'Withdraw', onClick: () => navigate('/wallet?tab=withdraw') },
+          { icon: <Building size={20} />, label: 'Bank', onClick: () => navigate('/wallet?tab=bank') },
+          { icon: <Share2 size={20} />, label: 'Share', onClick: () => navigate('/referrals') },
+          { icon: <MessageCircle size={20} />, label: 'Join now', onClick: () => window.open(appSettings?.channelTelegram ?? 'https://t.me/Vivo_no1', '_blank') },
         ].map((item, i) => (
           <button 
             key={i} 
             onClick={item.onClick}
-            className="flex flex-col items-center gap-3 p-4 rounded-[24px] bg-rose-50/50 hover:bg-rose-100 transition-colors"
+            className="flex flex-col items-center gap-2 py-3 px-1 rounded-[20px] bg-rose-50/50 hover:bg-rose-100 transition-colors text-center"
           >
-            <div className={`w-12 h-12 flex items-center justify-center rounded-xl bg-white shadow-sm text-gray-900`}>
+            <div className="w-10 h-10 flex items-center justify-center rounded-xl bg-white shadow-sm text-gray-900">
               {item.icon}
             </div>
-            <span className="text-[10px] font-bold text-gray-600 italic tracking-tight">{item.label}</span>
+            <span className="text-[9px] xs:text-[10px] font-bold text-gray-600 italic tracking-tighter leading-none">{item.label}</span>
           </button>
         ))}
       </div>
@@ -355,10 +497,20 @@ export function DashboardView() {
 
       {/* 4. Tab Switcher */}
       <div className="px-6 mt-10">
-        <div className="flex bg-white rounded-2xl p-1 shadow-sm border border-gray-100">
-          <button className="flex-1 py-4 bg-vivo-red text-white rounded-xl text-xs font-bold font-serif italic uppercase">vivo</button>
-          <button className="flex-1 py-4 text-gray-400 rounded-xl text-xs font-bold font-serif italic">VIP</button>
-        </div>
+         <div className="flex bg-white rounded-2xl p-1 shadow-sm border border-gray-100">
+           <button 
+             onClick={() => navigate('/plans')}
+             className="flex-1 py-4 bg-vivo-red text-white rounded-xl text-xs font-bold font-serif italic uppercase cursor-pointer"
+           >
+             vivo
+           </button>
+           <button 
+             onClick={() => navigate('/vip')}
+             className="flex-1 py-4 text-gray-400 hover:text-indigo-600 rounded-xl text-xs font-bold font-serif italic cursor-pointer transition-colors"
+           >
+             VIP
+           </button>
+         </div>
       </div>
 
       {/* 5. Product List */}
@@ -388,6 +540,86 @@ export function DashboardView() {
           </div>
         </div>
       </div>
+
+      {/* Floating Low-Balance Responsive Toast */}
+      <AnimatePresence>
+        {balance < 280 && !dismissToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 50, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 30, scale: 0.9 }}
+            className="fixed bottom-24 left-6 right-6 z-50 bg-slate-900 text-white rounded-[24px] p-5 shadow-2xl border border-slate-800 flex flex-col gap-3.5"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex gap-3">
+                <div className="p-2 bg-rose-500/15 text-rose-400 rounded-xl mt-0.5">
+                  <AlertCircle size={18} className="animate-pulse" />
+                </div>
+                <div>
+                  <h4 className="text-[11px] font-black uppercase tracking-wider text-rose-400">Low Balance Alert</h4>
+                  <p className="text-[10px] text-slate-300 font-semibold leading-relaxed mt-1">
+                    Your balance is ₹{balance.toLocaleString('en-IN')}. Top up to ensure hassle-free withdrawals and secure earnings.
+                  </p>
+                </div>
+              </div>
+              <button 
+                type="button" 
+                onClick={() => setDismissToast(true)}
+                className="text-slate-400 hover:text-white text-xs font-bold p-1 hover:bg-white/5 rounded-lg transition-colors"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => navigate('/deposit')}
+                className="flex-[2] bg-vivo-red text-white py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest text-center shadow-lg active:scale-95 transition-all"
+              >
+                Recharge Now
+              </button>
+              <button
+                type="button"
+                onClick={() => setDismissToast(true)}
+                className="flex-1 bg-slate-800 text-slate-300 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest text-center active:scale-95 transition-all"
+              >
+                Dismiss
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Lightbox Image Viewer */}
+      <AnimatePresence>
+        {lightboxImage && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] bg-black/95 backdrop-blur-md flex items-center justify-center p-4 cursor-zoom-out"
+            onClick={() => setLightboxImage(null)}
+          >
+            <button
+              onClick={() => setLightboxImage(null)}
+              className="absolute top-6 right-6 w-12 h-12 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white border border-white/25 active:scale-95 transition-all z-[110]"
+            >
+              <X size={24} />
+            </button>
+            <motion.img
+              initial={{ scale: 0.9, y: 15 }}
+              animate={{ scale: 1, y: 0 }}
+              exit={{ scale: 0.9, y: 15 }}
+              transition={{ type: "spring", damping: 25, stiffness: 300 }}
+              src={lightboxImage}
+              alt="Promotion banner"
+              className="max-w-full max-h-[85vh] object-contain rounded-2xl shadow-2xl border border-white/10"
+              referrerPolicy="no-referrer"
+              onClick={(e) => e.stopPropagation()}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

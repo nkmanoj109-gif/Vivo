@@ -36,6 +36,7 @@ export interface BankDetails {
   ifscCode: string;
   branchName?: string;
   upiId?: string;
+  usdtAddress?: string;
 }
 
 export interface WithdrawalRequest {
@@ -46,12 +47,13 @@ export interface WithdrawalRequest {
   status: WithdrawalStatus;
   date: string;
   bankDetails: BankDetails;
-  payoutMethod?: 'BANK' | 'UPI';
+  payoutMethod?: 'BANK' | 'UPI' | 'USDT';
   rejectionReason?: string;
   utr?: string;
   vipLevel?: number;
-  source?: 'BALANCE' | 'PLAN_EARNINGS';
-  planSymbol?: string;
+  source?: 'BALANCE';
+  usdtAmount?: number;
+  usdtRate?: number;
 }
 
 export interface DepositRequest {
@@ -84,6 +86,7 @@ export interface Asset {
   maxQuantity?: number;
   validityDays?: number;
   imageUrl?: string;
+  category?: 'long' | 'short';
 }
 
 export interface Investment {
@@ -97,6 +100,7 @@ export interface Investment {
   lastIncomeDate?: string;
   incomeCredits?: string[];
   withdrawnEarnings?: number;
+  lastClaimTime?: number;
 }
 
 export interface Budget {
@@ -106,10 +110,25 @@ export interface Budget {
   icon: string;
 }
 
+export interface AppNotification {
+  id: string;
+  userId: string;
+  title: string;
+  message: string;
+  type: 'deposit' | 'withdrawal' | 'system' | 'gift' | 'promo' | 'alert';
+  status: DepositStatus | WithdrawalStatus;
+  amount: number;
+  date: string;
+  read: boolean;
+  claimed?: boolean;
+  attachedCode?: string;
+}
+
 export interface User {
   id: string;
   phone: string;
   password: string;
+  createdAt?: string;
   withdrawalPin?: string;
   isAdmin: boolean;
   username?: string;
@@ -120,6 +139,7 @@ export interface User {
   investments: Investment[];
   bankDetails?: BankDetails;
   isBlocked?: boolean;
+  isWithdrawalLocked?: boolean;
   lastCheckIn?: string;
   lastWeeklyBonusClaim?: string;
   lastMonthlyBonusClaim?: string;
@@ -128,6 +148,19 @@ export interface User {
   withdrawalPinResetCount?: number;
   giftBalance?: number;
   legacyReferralCodes?: string[];
+  notifications?: AppNotification[];
+  avatar?: string;
+  activeSessionId?: string;
+  securityQuestion1Id?: string;
+  securityQuestion1Answer?: string;
+  securityQuestion2Id?: string;
+  securityQuestion2Answer?: string;
+  ipAddress?: string;
+  captchaCount?: number;
+  captchaEarnings?: number;
+  dailyCaptchaCount?: number;
+  lastCaptchaDate?: string;
+  isAdminOverridden?: boolean;
 }
 
 export interface AppState {
@@ -144,7 +177,37 @@ export interface AppState {
   redeemCodes?: RedeemCode[];
   language?: string;
   supportTickets?: SupportTicket[];
+  complaints?: Complaint[];
   isAiAssistantEnabled?: boolean;
+  isDatabaseOffline?: boolean;
+  appSettings?: {
+    inviteDomain?: string;
+    depositUpi?: string;
+    depositBankName?: string;
+    depositBankAccountNumber?: string;
+    depositBankIfsc?: string;
+    depositBankHolder?: string;
+    minDeposit?: number;
+    minWithdrawal?: number;
+    luckySpinMode?: 'all' | 'restricted' | 'only_five' | 'only_ten';
+    spinWeight5?: number;
+    spinWeight10?: number;
+    spinWeight50?: number;
+    spinWeight200?: number;
+    spinWeight1000?: number;
+    spinPrize5?: number;
+    spinPrize10?: number;
+    spinPrize50?: number;
+    spinPrize200?: number;
+    spinPrize1000?: number;
+    appDownloadUrl?: string;
+    dismissedIps?: string[];
+    captchaReward?: number;
+    supportTelegram?: string;
+    supportWhatsapp?: string;
+    channelTelegram?: string;
+    welcomeTitle?: string;
+  };
 }
 
 export interface SupportMessage {
@@ -195,3 +258,58 @@ export interface RedeemCode {
   isActive: boolean;
   claimedBy?: string[];
 }
+
+export const AVATAR_PRESETS = [
+  { id: 'avatar_1', icon: '👑', label: 'VIP Crown', bg: 'bg-gradient-to-tr from-amber-500 via-orange-600 to-yellow-400' },
+  { id: 'avatar_2', icon: '💎', label: 'Diamond', bg: 'bg-gradient-to-tr from-cyan-500 via-blue-600 to-indigo-500' },
+  { id: 'avatar_3', icon: '🚀', label: 'Rocket', bg: 'bg-gradient-to-tr from-purple-600 via-pink-600 to-red-500' },
+  { id: 'avatar_4', icon: '🦁', label: 'Lion', bg: 'bg-gradient-to-tr from-rose-500 via-red-600 to-orange-500' },
+  { id: 'avatar_5', icon: '💼', label: 'Executive', bg: 'bg-gradient-to-tr from-slate-700 via-gray-900 to-slate-800' },
+  { id: 'avatar_6', icon: '🔥', label: 'Blaze', bg: 'bg-gradient-to-tr from-red-500 via-orange-500 to-yellow-500' },
+  { id: 'avatar_7', icon: '🌟', label: 'Superstar', bg: 'bg-gradient-to-tr from-indigo-500 via-purple-600 to-indigo-600' },
+  { id: 'avatar_8', icon: '⚡', label: 'Quantum', bg: 'bg-gradient-to-tr from-emerald-500 via-teal-600 to-cyan-500' }
+];
+
+export enum ComplaintType {
+  WITHDRAWAL = 'WITHDRAWAL',
+  DEPOSIT = 'DEPOSIT',
+  BONUS = 'BONUS',
+  APP = 'APP'
+}
+
+export interface Complaint {
+  id: string;
+  userId: string;
+  userPhone: string;
+  type: ComplaintType;
+  status: 'PENDING' | 'RESOLVED' | 'REJECTED';
+  createdAt: string;
+  updatedAt?: string;
+
+  // Withdrawal complaint details
+  withdrawalOrderId?: string;
+  withdrawalAmount?: number;
+  withdrawalDateTime?: string;
+  withdrawalMessage?: string;
+
+  // Deposit complaint details
+  depositOrderId?: string;
+  depositAmount?: number;
+  depositDateTime?: string;
+  depositStatus?: string;
+  depositVoucherUrl?: string;
+  depositUtr?: string;
+
+  // Bonus complaint details
+  bonusType?: 'first_deposit' | 'welcome' | 'referral' | 'promotion' | 'other';
+  bonusOtherDetails?: string;
+
+  // App complaint details
+  appErrorType?: 'registration' | 'login' | 'loading' | 'server';
+  appScreenshotUrl?: string;
+  appMessage?: string;
+
+  // Admin response
+  adminRemarks?: string;
+}
+

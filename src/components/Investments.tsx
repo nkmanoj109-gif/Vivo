@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import * as htmlToImage from 'html-to-image';
-import { TrendingUp, TrendingDown, Clock, ShieldCheck, History, ArrowUpRight, ChevronLeft, Download, Sparkles, Package } from 'lucide-react';
+import { TrendingUp, TrendingDown, Clock, ShieldCheck, History, ArrowUpRight, ChevronLeft, Download, Sparkles, Package, ShoppingCart } from 'lucide-react';
 import { 
   AreaChart, 
   Area, 
@@ -12,9 +12,11 @@ import {
   Tooltip, 
   ResponsiveContainer 
 } from 'recharts';
-import { useApp } from '../lib/store';
+import { useApp, getRequiredVipLevel } from '../lib/store';
 import { Asset } from '../types';
 import { useTranslation } from '../lib/translations';
+import { VivoLogo } from './VivoLogo';
+import { Lock } from 'lucide-react';
 
 // Mock historical data generator
 const generateHistory = (currentPrice: number) => {
@@ -32,7 +34,7 @@ const generateHistory = (currentPrice: number) => {
 };
 
 export function InvestmentsView() {
-  const { balance, invest, investments, marketAssets, currentUser, language } = useApp();
+  const { balance, invest, investments, marketAssets, currentUser, language, getVipInfo } = useApp();
   const navigate = useNavigate();
   const t = useTranslation(language);
   const [selectedAsset, setSelectedAsset] = React.useState<Asset | null>(null);
@@ -41,8 +43,10 @@ export function InvestmentsView() {
   const [showConfirm, setShowConfirm] = React.useState(false);
   const [showSuccess, setShowSuccess] = React.useState(false);
   const [showCertificate, setShowCertificate] = React.useState(false);
-  const [activeFilter, setActiveFilter] = React.useState('Low price plan');
   const [downloading, setDownloading] = useState(false);
+  const [showVipAlert, setShowVipAlert] = useState(false);
+  const [requiredVipLevelState, setRequiredVipLevelState] = useState(0);
+  const [activePlanTab, setActivePlanTab] = React.useState<'long' | 'short'>('long');
   const certificateRef = useRef<HTMLDivElement>(null);
 
   const handleDownloadImage = async () => {
@@ -71,11 +75,26 @@ export function InvestmentsView() {
     }
   };
 
-  const filteredAssets = activeFilter === 'Low price plan' 
-    ? marketAssets.filter(a => a.type === 'Low')
-    : activeFilter === 'medium price plan'
-    ? marketAssets.filter(a => a.type === 'Medium')
-    : marketAssets.filter(a => a.type === 'High');
+  const filteredAssets = [...marketAssets]
+    .filter(asset => {
+      if (activePlanTab === 'short') {
+        return asset.category === 'short';
+      } else {
+        return asset.category !== 'short';
+      }
+    })
+    .sort((a, b) => {
+      // Free plan (price === 0) always first
+      if (a.price === 0 && b.price !== 0) return -1;
+      if (b.price === 0 && a.price !== 0) return 1;
+
+      const vA = getRequiredVipLevel(a.symbol);
+      const vB = getRequiredVipLevel(b.symbol);
+      if (vA !== vB) {
+        return vA - vB;
+      }
+      return a.price - b.price;
+    });
 
   const currentPortfolioValue = investments.reduce((acc, inv) => {
     const asset = marketAssets.find(a => a.symbol === inv.symbol);
@@ -86,7 +105,7 @@ export function InvestmentsView() {
     <motion.div 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="pb-20 lg:pb-10"
+      className="min-h-screen bg-[#F6FBFF]"
     >
       {/* Top Header */}
       <div className="bg-vivo-blue text-white py-4 px-6 text-center shadow-md mb-6 sticky top-0 z-40">
@@ -94,114 +113,194 @@ export function InvestmentsView() {
       </div>
 
       <div className="max-w-4xl mx-auto px-4 space-y-6">
-        {/* Tabs */}
-        <div className="bg-white p-1 rounded-[24px] border border-slate-100 shadow-sm flex">
-          {['Low price plan', 'medium price plan', 'High price plan'].map(f => (
-            <button 
-              key={f} 
-              onClick={() => setActiveFilter(f)}
-              className={`flex-1 py-3 px-2 rounded-[20px] text-[10px] font-black uppercase tracking-tighter transition-all leading-tight ${
-                activeFilter === f ? 'bg-vivo-blue text-white shadow-lg' : 'text-slate-400'
-              }`}
-            >
-              <div className="flex flex-col items-center">
-                <span>{f.split(' ')[0]} {f.split(' ')[1]}</span>
-                <span>{f.split(' ')[2]}</span>
-              </div>
-            </button>
-          ))}
-        </div>
+         {/* Plan Type Tabs */}
+         <div className="flex bg-slate-200/60 p-1.5 rounded-2xl max-w-sm mx-auto shadow-inner border border-slate-100 mb-2">
+           <button
+             onClick={() => setActivePlanTab('long')}
+             className={`flex-1 py-3 text-center text-xs font-black uppercase tracking-wider rounded-xl transition-all duration-200 flex items-center justify-center gap-2 ${
+               activePlanTab === 'long'
+                 ? 'bg-white text-vivo-blue shadow-sm font-black'
+                 : 'text-slate-500 hover:text-slate-800 font-bold'
+             }`}
+           >
+             <Package size={14} />
+             Long-Term
+           </button>
+           <button
+             onClick={() => setActivePlanTab('short')}
+             className={`flex-1 py-3 text-center text-xs font-black uppercase tracking-wider rounded-xl transition-all duration-200 flex items-center justify-center gap-2 relative ${
+               activePlanTab === 'short'
+                 ? 'bg-white text-vivo-blue shadow-sm font-black'
+                 : 'text-slate-500 hover:text-slate-800 font-bold'
+             }`}
+           >
+             <Sparkles size={14} className="text-amber-500" />
+             Short-Term
+             <span className="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded-full animate-bounce">
+               HOT
+             </span>
+           </button>
+         </div>
 
-        {/* Product List */}
-        <div className="space-y-6">
-          {filteredAssets.map(asset => (
-            <motion.div 
-              key={asset.symbol}
-              whileHover={{ y: -2 }}
-              className="bg-white rounded-[40px] shadow-lg border border-slate-50 overflow-hidden relative"
-            >
-              {/* Card Header Label */}
-              <div className="absolute top-0 left-0">
-                <div className="bg-vivo-blue text-white px-10 py-3 rounded-br-[40px] font-bold text-lg italic">
-                  {asset.name}
-                </div>
-              </div>
-
-              <div className="p-8 pt-16 flex justify-between items-start">
-                {/* Details Table */}
-                <div className="space-y-4 w-1/2">
-                  <div className="flex justify-between items-center group">
-                    <div className="flex flex-col">
-                      <span className="text-sm font-bold text-slate-900">Price</span>
-                      {asset.price >= 660 && (
-                        <div className="flex items-center gap-1 mt-1">
-                          <Sparkles size={10} className="text-amber-500" />
-                          <span className="text-[10px] font-black text-amber-600 uppercase tracking-tighter">
-                            VIP-{asset.price >= 25000 ? 7 : asset.price >= 18000 ? 6 : asset.price >= 7000 ? 5 : asset.price >= 3800 ? 4 : asset.price >= 2350 ? 3 : asset.price >= 1050 ? 2 : 1}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                    <span className="text-lg font-black text-emerald-500">₹{asset.price}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-bold text-slate-900">Daily Income</span>
-                    <span className="text-lg font-black text-slate-900">₹{asset.dailyIncome}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-bold text-slate-900">Total Income</span>
-                    <span className="text-lg font-black text-slate-900">₹{(asset.dailyIncome * (asset.validityDays || 0)).toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="flex justify-between items-center">
-                    <span className="text-sm font-bold text-slate-900">Cycle Days</span>
-                    <span className="text-lg font-black text-slate-900">{asset.validityDays} days</span>
-                  </div>
-                  <div className="flex justify-between items-center bg-rose-50 px-4 py-2 rounded-2xl border border-rose-100">
-                    <span className="text-sm font-bold text-rose-900">Max Quantity</span>
-                    <span className="text-lg font-black text-rose-600">{asset.maxQuantity} Sets</span>
-                  </div>
-                </div>
-
-                {/* Product Image */}
-                <motion.div 
-                  whileTap={{ scale: 0.95 }}
-                  onClick={() => {
-                    setSelectedAsset(asset);
-                    setShowDetails(true);
-                  }}
-                  className="w-40 h-40 flex items-center justify-center p-2 cursor-pointer group/img relative"
-                >
-                  <div className="absolute inset-0 bg-vivo-blue/5 rounded-3xl opacity-0 group-hover/img:opacity-100 transition-opacity flex items-center justify-center">
-                    <Sparkles className="text-vivo-blue animate-pulse" size={24} />
-                  </div>
-                  <img 
-                    src={asset.imageUrl || 'https://via.placeholder.com/150'} 
-                    alt={asset.name} 
-                    className="max-w-full max-h-full object-contain transition-transform group-hover/img:scale-110"
-                    referrerPolicy="no-referrer"
-                  />
-                  <div className="absolute -bottom-2 right-0 bg-white/80 backdrop-blur-sm p-1 rounded-lg border border-slate-100 shadow-sm opacity-0 group-hover/img:opacity-100 transition-opacity">
-                    <TrendingUp size={12} className="text-emerald-500" />
-                  </div>
-                </motion.div>
-              </div>
-
-              {/* Buy Button */}
-              <div className="px-8 pb-8 flex justify-end">
-                <button 
-                  onClick={() => {
-                    setSelectedAsset(asset);
-                    setBuyAmount('1');
-                    setShowConfirm(true);
-                  }}
-                  className="bg-vivo-blue text-white px-12 py-3 rounded-full text-lg font-black shadow-lg shadow-blue-500/20 hover:scale-105 active:scale-95 transition-all"
-                >
-                  Buy Now
-                </button>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+         {/* Product List */}
+         <div className="flex flex-col gap-5 max-w-2xl mx-auto">
+           {filteredAssets.map(asset => {
+             const totalInvestmentsOfThis = investments
+               .filter(i => i.symbol === asset.symbol)
+               .reduce((acc, inv) => acc + (inv.shares || 1), 0);
+             const isMax = totalInvestmentsOfThis >= (asset.maxQuantity || 5);
+             const vipLevel = getRequiredVipLevel(asset.symbol);
+             const userVip = getVipInfo ? getVipInfo() : { level: 0 };
+             const userVipLevel = userVip?.level ?? 0;
+             const isLocked = userVipLevel < vipLevel;
+             
+             return (
+               <motion.div 
+                 key={asset.symbol}
+                 whileHover={{ y: -2 }}
+                 className="bg-white rounded-[32px] p-6 shadow-[0_8px_30px_rgb(0,0,0,0.03)] border border-slate-100/90 flex flex-col justify-between overflow-hidden relative"
+               >
+                 <div className="text-left">
+                   {/* Name Header */}
+                   <div className="flex justify-between items-start gap-2">
+                     <h4 
+                       className="text-xl font-bold text-slate-900 tracking-tight leading-tight cursor-pointer hover:text-vivo-blue flex items-center gap-2"
+                       onClick={() => {
+                         setSelectedAsset(asset);
+                         setShowDetails(true);
+                       }}
+                     >
+                       {asset.symbol === 'V500V' && (
+                         <span className="text-vivo-blue shrink-0">
+                           <VivoLogo size={18} />
+                         </span>
+                       )}
+                       <span>{asset.name}</span>
+                     </h4>
+                     <span className={`text-[10px] font-black px-2.5 py-1 rounded-[6px] uppercase shrink-0 flex items-center gap-1 border ${
+                       isLocked 
+                         ? 'bg-slate-50 text-slate-400 border-slate-200 shadow-sm' 
+                         : 'bg-amber-50 text-[#F59E0B] border-amber-200 shadow-sm'
+                     }`}>
+                       {isLocked ? <Lock size={10} className="text-slate-400" /> : <Sparkles size={10} />} 
+                       VIP-{vipLevel}
+                     </span>
+                   </div>
+ 
+                   {/* Tier Tag/Badge */}
+                   <div className="flex flex-wrap items-center gap-2 mt-1.5 mb-4">
+                     <span className="inline-block bg-[#E0F2FE] text-[#0369A1] text-[10px] font-black uppercase px-3 py-1 rounded-[6px] tracking-wider">
+                       {asset.type} tier
+                     </span>
+                     {asset.symbol === 'V500V' ? (
+                       <span className="inline-block bg-rose-50 text-rose-600 text-[10px] font-black uppercase px-3 py-1 rounded-[6px] tracking-wider border border-rose-100 animate-pulse">
+                         Sold Out
+                       </span>
+                     ) : totalInvestmentsOfThis > 0 && (
+                       <span className="inline-block bg-emerald-50 text-emerald-700 text-[10px] font-black uppercase px-3 py-1 rounded-[6px] tracking-wider">
+                         {totalInvestmentsOfThis} Owned
+                       </span>
+                     )}
+                   </div>
+ 
+                   {/* Middle Two Columns Area */}
+                   <div className="flex gap-5 items-center my-4">
+                     {/* Left column Device image */}
+                     <div 
+                       onClick={() => {
+                         setSelectedAsset(asset);
+                         setShowDetails(true);
+                       }}
+                       className="w-24 h-28 flex items-center justify-center bg-slate-50/50 rounded-2xl p-1.5 shrink-0 border border-slate-100/50 cursor-pointer hover:bg-slate-100/50 transition-colors"
+                     >
+                       <img 
+                         src={asset.imageUrl || 'https://via.placeholder.com/150'} 
+                         alt={asset.name} 
+                         className="max-h-full max-w-full object-contain filter drop-shadow-sm transition-transform duration-300 hover:scale-105"
+                         referrerPolicy="no-referrer"
+                       />
+                     </div>
+ 
+                     {/* Right column details */}
+                     <div className="flex-1 grid grid-cols-2 gap-x-2 gap-y-3 min-w-0">
+                       <div>
+                         <span className="text-[#94A3B8] font-bold text-[10px] tracking-wider uppercase block leading-none mb-1">
+                           DAILY EARNINGS
+                         </span>
+                         <span className="text-slate-850 font-black text-base sm:text-lg leading-tight block">
+                           ₹{asset.dailyIncome}/day
+                         </span>
+                       </div>
+                       <div>
+                         <span className="text-[#94A3B8] font-bold text-[10px] tracking-wider uppercase block leading-none mb-1">
+                           VALIDITY
+                         </span>
+                         <span className="text-slate-700 font-extrabold text-[13px] block">
+                           {asset.validityDays} {asset.validityDays === 1 ? 'Day' : 'Days'}
+                         </span>
+                       </div>
+                       <div>
+                         <span className="text-[#94A3B8] font-bold text-[10px] tracking-wider uppercase block leading-none mb-1">
+                           TOTAL INCOME
+                         </span>
+                         <span className="text-emerald-600 font-black text-sm sm:text-base leading-tight block">
+                           ₹{(asset.dailyIncome || 0) * (asset.validityDays || 0)}
+                         </span>
+                       </div>
+                       <div className="col-span-2 mt-1 border-t border-dashed border-slate-100/80 pt-2 flex justify-between items-center">
+                         <span className="text-[#94A3B8] font-bold text-[10px] tracking-wider uppercase block leading-none">
+                           TOTAL PROFIT
+                         </span>
+                         <span className="text-blue-600 font-black text-sm sm:text-base leading-none block">
+                           ₹{((asset.dailyIncome || 0) * (asset.validityDays || 0)) - asset.price}
+                         </span>
+                       </div>
+                     </div>
+                   </div>
+                 </div>
+ 
+                 {/* Bottom Action Area with divider */}
+                 <div className="border-t border-slate-100 pt-4 mt-2 flex items-center justify-between">
+                   <div className="text-left">
+                     <span className="text-[#94A3B8] font-bold text-[10px] tracking-wider uppercase block leading-none mb-1.5">
+                       PLAN PRICE
+                     </span>
+                     <span className="text-xl sm:text-2xl font-black text-slate-950 block">
+                       ₹{asset.price}
+                     </span>
+                   </div>
+                   <button
+                     onClick={() => {
+                       if (asset.symbol === 'V500V') return;
+                       if (isLocked) {
+                         setSelectedAsset(asset);
+                         setRequiredVipLevelState(vipLevel);
+                         setShowVipAlert(true);
+                         return;
+                       }
+                       setSelectedAsset(asset);
+                       setBuyAmount('1');
+                       setShowConfirm(true);
+                     }}
+                     disabled={asset.symbol === 'V500V'}
+                     className={`px-8 py-3.5 rounded-full font-black text-xs uppercase tracking-widest transition-all shadow-md flex items-center gap-2 ${
+                       asset.symbol === 'V500V'
+                         ? 'bg-rose-100/60 text-rose-500 border border-rose-200 cursor-not-allowed shadow-none'
+                         : isMax 
+                           ? 'bg-slate-100 text-[#94A3B8] cursor-not-allowed shadow-none' 
+                           : isLocked
+                             ? 'bg-slate-100 text-slate-400 hover:bg-slate-200/80 cursor-pointer shadow-none border border-slate-250'
+                             : 'bg-[#1070F7] text-white hover:bg-blue-600 active:scale-95 cursor-pointer hover:shadow-blue-500/20 shadow-lg'
+                     }`}
+                   >
+                     {asset.symbol !== 'V500V' && (isLocked ? <Lock size={14} /> : <ShoppingCart size={15} />)}
+                     <span>{asset.symbol === 'V500V' ? 'Sold Out' : isMax ? 'Limit' : isLocked ? 'Locked' : 'Buy Now'}</span>
+                   </button>
+                 </div>
+               </motion.div>
+             );
+           })}
+         </div>
       </div>
 
       {/* Product Details Modal */}
@@ -222,7 +321,14 @@ export function InvestmentsView() {
                 </div>
                 <div className="relative z-10 flex justify-between items-start">
                   <div className="space-y-1">
-                    <h3 className="text-2xl font-black text-white italic tracking-tight">{selectedAsset.name}</h3>
+                    <h3 className="text-2xl font-black text-white italic tracking-tight flex items-center gap-2">
+                      {selectedAsset.symbol === 'V500V' && (
+                        <span className="text-white shrink-0">
+                          <VivoLogo size={20} />
+                        </span>
+                      )}
+                      <span>{selectedAsset.name}</span>
+                    </h3>
                     <p className="text-blue-100 text-[10px] font-black uppercase tracking-[0.3em]">Growth Opportunity</p>
                   </div>
                   <button 
@@ -257,11 +363,19 @@ export function InvestmentsView() {
                       </div>
                       <div className="bg-amber-50 p-4 rounded-[24px] border border-amber-100">
                         <p className="text-[9px] font-black text-amber-600 uppercase tracking-widest mb-1">Validity</p>
-                        <p className="text-lg font-black text-amber-700 italic">{selectedAsset.validityDays} Days</p>
+                        <p className="text-lg font-black text-amber-700 italic">{selectedAsset.validityDays} {selectedAsset.validityDays === 1 ? 'Day' : 'Days'}</p>
                       </div>
                       <div className="bg-purple-50 p-4 rounded-[24px] border border-purple-100">
                         <p className="text-[9px] font-black text-purple-600 uppercase tracking-widest mb-1">Max Limit</p>
                         <p className="text-lg font-black text-purple-700 italic">{selectedAsset.maxQuantity} Sets</p>
+                      </div>
+                      <div className="bg-emerald-50/50 p-4 rounded-[24px] border border-emerald-100/70">
+                        <p className="text-[9px] font-black text-emerald-600 uppercase tracking-widest mb-1">Total Income</p>
+                        <p className="text-lg font-black text-emerald-700 italic">₹{(selectedAsset.dailyIncome || 0) * (selectedAsset.validityDays || 0)}</p>
+                      </div>
+                      <div className="bg-blue-50/50 p-4 rounded-[24px] border border-blue-100/70">
+                        <p className="text-[9px] font-black text-blue-600 uppercase tracking-widest mb-1">Total Profit</p>
+                        <p className="text-lg font-black text-blue-700 italic">₹{((selectedAsset.dailyIncome || 0) * (selectedAsset.validityDays || 0)) - selectedAsset.price}</p>
                       </div>
                     </div>
                   </div>
@@ -336,13 +450,28 @@ export function InvestmentsView() {
                   </button>
                   <button 
                     onClick={() => {
+                      if (selectedAsset.symbol === 'V500V') return;
+                      const vipReq = getRequiredVipLevel(selectedAsset.symbol);
+                      const userVip = getVipInfo ? getVipInfo() : { level: 0 };
+                      const userVipLevel = userVip?.level ?? 0;
+                      if (userVipLevel < vipReq) {
+                        setRequiredVipLevelState(vipReq);
+                        setShowVipAlert(true);
+                        setShowDetails(false);
+                        return;
+                      }
                       setShowDetails(false);
                       setBuyAmount('1');
                       setShowConfirm(true);
                     }}
-                    className="flex-1 py-4 bg-vivo-blue text-white rounded-[24px] font-black uppercase text-[10px] tracking-widest shadow-lg shadow-blue-500/20 hover:scale-[1.02] active:scale-95 transition-all"
+                    disabled={selectedAsset.symbol === 'V500V'}
+                    className={`flex-1 py-4 rounded-[24px] font-black uppercase text-[10px] tracking-widest transition-all ${
+                      selectedAsset.symbol === 'V500V'
+                        ? 'bg-rose-100/60 text-rose-500 border border-rose-200 cursor-not-allowed'
+                        : 'bg-vivo-blue text-white shadow-lg shadow-blue-500/20 hover:scale-[1.02] active:scale-95'
+                    }`}
                   >
-                    Invest Now
+                    {selectedAsset.symbol === 'V500V' ? 'Sold Out' : 'Invest Now'}
                   </button>
                 </div>
               </div>
@@ -392,7 +521,7 @@ export function InvestmentsView() {
                       setShowSuccess(true);
                       setTimeout(() => setShowSuccess(false), 2000);
                     } else if (res.error === 'INSUFFICIENT_BALANCE') {
-                      navigate('/wallet?tab=deposit');
+                      navigate('/deposit');
                     } else if (res.error) {
                       alert(res.error);
                     }
@@ -446,8 +575,8 @@ export function InvestmentsView() {
                 </div>
                 
                 <div className="text-center space-y-4 sm:space-y-6 relative z-10">
-                  <div className="flex justify-center mb-4">
-                    <img src="https://upload.wikimedia.org/wikipedia/commons/3/39/Vivo_logo_2019.svg" alt="Vivo" className="h-6 sm:h-8" />
+                  <div className="flex justify-center mb-4 text-[#1070F7]">
+                    <VivoLogo size={32} />
                   </div>
                   
                   <h2 className="text-[8px] sm:text-[10px] font-black uppercase tracking-[0.4em] text-amber-600">Digital Asset Possession</h2>
@@ -502,6 +631,68 @@ export function InvestmentsView() {
               </div>
             </motion.div>
           </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* VIP Locked Alert Modal */}
+      <AnimatePresence>
+        {showVipAlert && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-md">
+            <motion.div 
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-white rounded-[40px] p-8 w-full max-w-sm shadow-2xl relative overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              {/* Decorative top accent */}
+              <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500" />
+              
+              <div className="text-center space-y-4 my-2">
+                <div className="mx-auto w-16 h-16 bg-amber-50 rounded-full flex items-center justify-center text-[#F59E0B] border border-amber-200 shadow-sm">
+                  <Lock size={26} />
+                </div>
+                
+                <h3 className="text-xl font-black text-slate-900 uppercase italic tracking-tight">VIP Level Upgrade Required</h3>
+                
+                <p className="text-xs text-slate-500 leading-relaxed font-semibold">
+                  To purchase the high-yield <span className="font-bold text-slate-800">"{selectedAsset?.name}"</span> plan, you must have an active status of <span className="text-amber-600 font-extrabold">VIP-{requiredVipLevelState}</span> or higher.
+                </p>
+
+                <div className="bg-slate-50 p-5 rounded-3xl space-y-3 text-left">
+                  <div className="flex justify-between items-center text-[11px] font-bold">
+                    <span className="text-slate-400">YOUR LEVEL</span>
+                    <span className="text-slate-700 bg-slate-200/60 px-3 py-1 rounded-full">VIP-{(getVipInfo ? getVipInfo() : { level: 0 }).level}</span>
+                  </div>
+                  <div className="flex justify-between items-center text-[11px] font-bold">
+                    <span className="text-slate-400">REQUIRED LEVEL</span>
+                    <span className="text-amber-600 bg-amber-50 px-3 py-1 rounded-full border border-amber-200">VIP-{requiredVipLevelState}</span>
+                  </div>
+                  <div className="border-t border-slate-200/60 my-2 pt-2 text-[10px] text-slate-400 text-center font-bold uppercase tracking-wide leading-normal">
+                    Tip: Invite subordinates or build your team to elevate your VIP credentials!
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex gap-4 pt-2">
+                <button 
+                  onClick={() => setShowVipAlert(false)}
+                  className="flex-1 py-4 bg-slate-100 text-slate-500 rounded-[24px] font-black uppercase text-[10px] tracking-widest hover:bg-slate-200 transition-colors"
+                >
+                  Close
+                </button>
+                <button 
+                  onClick={() => {
+                    setShowVipAlert(false);
+                    navigate('/vip');
+                  }}
+                  className="flex-1 py-4 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-[24px] font-black uppercase text-[10px] tracking-widest shadow-lg shadow-orange-500/20 active:scale-95 transition-all flex items-center justify-center gap-1.5"
+                >
+                  <Sparkles size={12} /> Team & VIP
+                </button>
+              </div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </motion.div>

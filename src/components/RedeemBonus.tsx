@@ -73,7 +73,7 @@ export function RedeemBonus() {
     <motion.div 
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="min-h-screen bg-gray-50"
+      className="min-h-screen bg-[#F6FBFF]"
     >
       {/* Background Gradient Header */}
       <div className="relative pt-12 pb-48 px-4 bg-[#3b8cff] overflow-hidden">
